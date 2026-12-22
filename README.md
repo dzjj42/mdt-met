@@ -1,6 +1,5 @@
 
 
-
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -162,7 +161,7 @@ footer {
 <header>
     <div class="header">
         <h1></h1>
-        <p</p>
+        <p></p>
     </div>
 </header>
 
@@ -257,7 +256,7 @@ footer {
 </main>
 
 <footer>
-    Metropolitan Police Service | Roleplay MDT System
+    UK | Westminster Roleplay
 </footer>
 
 
@@ -278,6 +277,7 @@ const Offline_webhook = "https://discord.com/api/webhooks/1584742014497329294/EK
 let officer = "";
 let warrantNumber = "";
 let isBookedOn = false;
+let shiftStartTime = null;
 
 
 // ====================================
@@ -370,7 +370,7 @@ function checkSelection() {
 // WEBHOOK SENDER
 // ====================================
 
-async function sendWebhook(url, title, colour) {
+async function sendWebhook(url, title, colour, duration = null) {
 
     if (!url) {
         throw new Error("Webhook URL has not been configured.");
@@ -379,34 +379,44 @@ async function sendWebhook(url, title, colour) {
     const division = document.getElementById("division").value;
     const callsign = document.getElementById("callsign").value;
 
+    const fields = [
+        {
+            name: "Police Staff Name",
+            value: officer,
+            inline: true
+        },
+        {
+            name: "Police Callsign",
+            value: callsign,
+            inline: true
+        },
+        {
+            name: "Division",
+            value: division,
+            inline: false
+        }
+    ];
+
+    if (duration !== null) {
+        fields.push({
+            name: "Total Shift Duration",
+            value: duration,
+            inline: false
+        });
+    }
+
     const payload = {
 
-        username: "Metropolitan Police MDT",
+        username: "",
 
         embeds: [{
             title: title,
             color: colour,
 
-            fields: [
-                {
-                    name: "Police Staff Name",
-                    value: officer,
-                    inline: true
-                },
-                {
-                    name: "Police Callsign",
-                    value: callsign,
-                    inline: true
-                },
-                {
-                    name: "Division",
-                    value: division,
-                    inline: false
-                }
-            ],
+            fields: fields,
 
             footer: {
-                text: "Metropolitan Police Service | MDT Duty Log"
+                text: ""
             },
 
             timestamp: new Date().toISOString()
@@ -448,6 +458,9 @@ async function bookOn() {
             0x16845b
         );
 
+        // Record shift start after successful webhook
+        shiftStartTime = Date.now();
+
         isBookedOn = true;
 
         document.getElementById("dutyStatus").textContent = "BOOKED ON";
@@ -476,7 +489,7 @@ async function bookOn() {
 
 async function bookOff() {
 
-    if (!isBookedOn) return;
+    if (!isBookedOn || !shiftStartTime) return;
 
     const button = document.getElementById("bookOff");
     const message = document.getElementById("dutyMessage");
@@ -485,13 +498,32 @@ async function bookOff() {
 
     try {
 
+        // Calculate shift duration
+        const shiftEndTime = Date.now();
+
+        const totalMilliseconds = shiftEndTime - shiftStartTime;
+
+        const totalSeconds = Math.floor(totalMilliseconds / 1000);
+
+        const hours = Math.floor(totalSeconds / 3600);
+
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+        const seconds = totalSeconds % 60;
+
+        const duration =
+            `${hours} hours, ${minutes} minutes, ${seconds} seconds`;
+
+        // Send book-off webhook including duration
         await sendWebhook(
             Offline_webhook,
             "Officer Booked Off",
-            0xb83b43
+            0xb83b43,
+            duration
         );
 
         isBookedOn = false;
+        shiftStartTime = null;
 
         document.getElementById("dutyStatus").textContent = "BOOKED OFF";
 
@@ -500,7 +532,9 @@ async function bookOff() {
 
         document.getElementById("bookOn").disabled = false;
 
-        message.textContent = "You have successfully booked off.";
+        message.textContent =
+            "You have successfully booked off. Total shift: " + duration;
+
         message.className = "status success";
 
     } catch (error) {
