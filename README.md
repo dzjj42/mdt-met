@@ -256,7 +256,7 @@ footer {
 </main>
 
 <footer>
-    UK | Westminster Roleplay
+   UKWR
 </footer>
 
 
@@ -407,7 +407,7 @@ async function sendWebhook(url, title, colour, duration = null) {
 
     const payload = {
 
-        username: "",
+        username: "Metropolitan Police MDT",
 
         embeds: [{
             title: title,
@@ -416,7 +416,7 @@ async function sendWebhook(url, title, colour, duration = null) {
             fields: fields,
 
             footer: {
-                text: ""
+                text: "Metropolitan Police Service | MDT Duty Log"
             },
 
             timestamp: new Date().toISOString()
